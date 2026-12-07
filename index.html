@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ALT Check-in Emails</title>
+<style>
+  :root{--navy:#0f1230;--blue:#1d4ed8;--blue-soft:#e8eeff;--bg:#f3f4f8;--card:#fff;--line:#e3e5ee;--ink:#151829;--muted:#6b7086;
+        --green:#0f7a43;--green-soft:#e3f6ea;--amber:#9a5b00;--amber-soft:#fff3dc;--red:#b42318;--red-soft:#fde8e6}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+  header{background:var(--navy);color:#fff;padding:16px 20px}
+  header h1{margin:0;font-size:18px;letter-spacing:.08em;text-transform:uppercase}
+  header p{margin:4px 0 0;color:#c9cde6;font-size:13px}
+  .wrap{max-width:900px;margin:0 auto;padding:16px 12px 120px}
+  .topbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tab{border:0;background:#e6e8f1;color:var(--ink);padding:9px 14px;border-radius:9px;font-weight:bold;cursor:pointer;font-size:13px}
+  .tab.on{background:var(--navy);color:#fff}
+  .tab .n{display:inline-block;margin-left:6px;background:rgba(0,0,0,.12);border-radius:20px;padding:1px 7px;font-size:11px}
+  .tab.on .n{background:rgba(255,255,255,.2)}
+  .initials{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
+  .initials input{width:54px;text-transform:uppercase;text-align:center}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+  h2{font-size:15px;margin:0 0 4px}
+  .muted{color:var(--muted)} .small{font-size:12px}
+  input,textarea,select{font:inherit;border:1px solid #d5d8e4;border-radius:8px;padding:8px 10px;background:#fff;color:var(--ink);width:100%}
+  textarea{min-height:190px;line-height:1.5;resize:vertical}
+  button{font:inherit;cursor:pointer}
+  .btn{border:0;border-radius:8px;padding:8px 13px;font-weight:bold;font-size:13px;background:#e6e8f1;color:var(--ink);text-decoration:none;display:inline-block}
+  .btn:hover{filter:brightness(.97)}
+  .btn.primary{background:var(--blue);color:#fff}
+  .btn.danger{background:var(--red-soft);color:var(--red)}
+  .btn.link{background:none;color:var(--blue);padding:4px 6px;text-decoration:underline;font-weight:normal}
+  .btn:disabled{opacity:.5;cursor:default}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .stat b{display:block;font-size:22px}
+  .group{margin:18px 0 8px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .group h3{margin:0;font-size:14px;text-transform:uppercase;letter-spacing:.05em}
+  .person{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}
+  .person.off{opacity:.55}
+  .phead{display:flex;gap:10px;padding:12px 14px;align-items:flex-start;flex-wrap:wrap}
+  .phead input[type=checkbox]{width:20px;height:20px;margin-top:2px;flex:none}
+  .pmain{flex:1;min-width:200px}
+  .pname{font-weight:bold;font-size:15px}
+  .pmeta{color:var(--muted);font-size:12px;margin-top:2px;word-break:break-word}
+  .chip{display:inline-block;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:bold;background:var(--blue-soft);color:var(--blue);margin:4px 6px 0 0}
+  .chip.green{background:var(--green-soft);color:var(--green)} .chip.amber{background:var(--amber-soft);color:var(--amber)}
+  .chip.red{background:var(--red-soft);color:var(--red)} .chip.grey{background:#eceef4;color:#555a70}
+  .preview{padding:0 14px 12px 44px}
+  .subject{font-weight:bold;margin-bottom:4px}
+  .snippet{color:#444;white-space:pre-wrap;max-height:3.1em;overflow:hidden}
+  .editor{padding:0 14px 14px 44px;display:none}
+  .person.open .editor{display:block} .person.open .preview{display:none}
+  .editor label{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
+  .warn{background:var(--amber-soft);color:var(--amber);border-radius:8px;padding:7px 10px;font-size:12px;margin-top:8px}
+  .footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px;z-index:5}
+  .footer .in{max-width:900px;margin:0 auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .footer .count{font-weight:bold;margin-right:auto}
+  details.skips summary{cursor:pointer;font-weight:bold;padding:4px 0}
+  .skip{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+  .skip div{flex:1;min-width:0}
+  .reply{background:#f6f7fb;border-left:3px solid var(--green);border-radius:6px;padding:8px 10px;white-space:pre-wrap;margin:8px 0}
+  .sentbody{white-space:pre-wrap;background:#fafbfd;border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:8px;display:none}
+  .sent.open .sentbody{display:block}
+  .modal{position:fixed;inset:0;background:rgba(10,12,30,.45);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+  .modal.show{display:flex}
+  .modal .box{background:#fff;border-radius:14px;max-width:520px;width:100%;padding:18px;max-height:85vh;overflow:auto}
+  #login{background:var(--navy);z-index:40}
+  .toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:50;max-width:90%}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width:640px){.grid2{grid-template-columns:1fr}.preview,.editor{padding-left:14px}.initials{margin-left:0}}
+  .tpl{border-top:1px solid var(--line);padding:12px 0}
+  .tplbody{white-space:pre-wrap;color:#333;background:#fafbfd;border-radius:8px;padding:10px;margin-top:6px}
+  .loading{padding:40px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>ALT · Check in emails</h1>
+  <p>Gentle check ins for members and trials. Nothing sends until you tick it and press Send.</p>
+</header>
+
+<div class="wrap">
+  <div class="topbar">
+    <div class="tabs">
+      <button class="tab on" data-view="list">To check in <span class="n" id="nList">0</span></button>
+      <button class="tab" data-view="sent">Sent &amp; replies <span class="n" id="nSent">0</span></button>
+      <button class="tab" data-view="styles">Email styles</button>
+      <button class="tab" data-view="settings">Settings</button>
+    </div>
+    <label class="initials">Your initials <input id="initials" maxlength="4" placeholder="ST"></label>
+  </div>
+
+  <div id="view-list"><div class="loading">Loading the list from the attendance tracker…</div></div>
+  <div id="view-sent" hidden><div class="loading">Loading…</div></div>
+  <div id="view-styles" hidden></div>
+  <div id="view-settings" hidden></div>
+</div>
+
+<div class="footer" id="footer">
+  <div class="in">
+    <span class="count" id="selCount">0 ticked</span>
+    <button class="btn" id="testBtn">Send me a test</button>
+    <button class="btn primary" id="sendBtn">Send check ins</button>
+  </div>
+</div>
+
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<div class="modal" id="login"><div class="box" style="max-width:380px">
+  <h2>ALT · Check in emails</h2>
+  <p class="muted small">Use the same team password as the attendance tracker.</p>
+  <form id="loginForm">
+    <input id="pw" type="password" placeholder="Team password" autocomplete="current-password">
+    <p id="loginErr" style="display:none;color:var(--red)" class="small">That password didn't work. Try again.</p>
+    <button class="btn primary" id="loginBtn" style="margin-top:10px;width:100%">Sign in</button>
+  </form>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbyHwPWjGBvhAGMz0FmkZg0cfN7CHnAGHLxMchZPxLuo9-UEK7zuLKfr2GcbpXo-VGs2/exec';
+
+const GROUPS = [
+  {id:'trial_new',      label:'Trial not started',        desc:'On a trial with no sessions yet'},
+  {id:'trial_quiet',    label:'Trial gone quiet',          desc:'Done some sessions, nothing booked'},
+  {id:'trial_ending',   label:'Trial ending soon',         desc:'Trial finishes in the next 2 days'},
+  {id:'trial_finished', label:'Trial finished',            desc:'Trial is over and they have not joined'},
+  {id:'red',            label:'Red',                       desc:'Away for 7 days'},
+  {id:'long',           label:'8+ days',                   desc:'Away for 8 days or more'},
+  {id:'orange',         label:'Orange',                    desc:'From the orange report'},
+  {id:'dropping',       label:'Visits dropping',           desc:'Coming in less than their usual week'},
+  {id:'flake',          label:'Late cancels & no shows',   desc:'3 or more in the last 2 weeks. Not ticked to start with.'},
+  {id:'other',          label:'Added by you',              desc:'People you added by hand'}
+];
+const AUDIENCES = [
+  {id:'member', label:'Members'}, {id:'trial_new', label:'Trial not started'}, {id:'trial_quiet', label:'Trial gone quiet'},
+  {id:'trial_ending', label:'Trial ending soon'}, {id:'trial_finished', label:'Trial finished'}
+];
+const GUILT = ["haven't seen you","havent seen you","not seen you","miss you","missed you","where have you been","been a while",
+  "long time no see","haven't been in","not been in","back on track","fallen off","slacking","get back in"];
+
+let APP = null, SENT = [], sentFilter = 'needs';
+const state = {};   // key -> {checked, templateId, style, subject, body, edited, open}
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg, ms){ const t=$('#toast'); t.textContent=msg; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none', ms||3500); }
+function store(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function load(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }
+
+/* ---------- talking to the backend (Apps Script on cranbourne@) ---------- */
+let PW = load('ci-pw');
+async function call(action, payload){
+  if (!PW) { showLogin(false); throw new Error('Signed out'); }
+  const r = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body: JSON.stringify({pw: PW, action, payload: payload || {}})});
+  const j = await r.json();
+  if (!j.ok) {
+    if (j.error === 'auth') { store('ci-pw',''); PW=''; showLogin(true); throw new Error('Signed out'); }
+    throw new Error(j.message || 'Something went wrong. Try again.');
+  }
+  return j.data;
+}
+function showLogin(bad){ $('#login').classList.add('show'); $('#loginErr').style.display = bad ? 'block' : 'none'; setTimeout(()=>$('#pw').focus(), 50); }
+$('#loginForm').onsubmit = async e => {
+  e.preventDefault(); const b = $('#loginBtn'); b.disabled = true; b.textContent = 'Signing in…';
+  PW = $('#pw').value;
+  try { await call('ping'); store('ci-pw', PW); $('#login').classList.remove('show'); $('#pw').value=''; boot(); }
+  catch(err){ if (!$('#login').classList.contains('show') || err.message !== 'Signed out') toast(err.message||String(err), 5000); }
+  b.disabled = false; b.textContent = 'Sign in';
+};
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('.tab[data-view]').forEach(b => b.onclick = () => show(b.dataset.view));
+function show(v){
+  document.querySelectorAll('.tab[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  ['list','sent','styles','settings'].forEach(x => $('#view-'+x).hidden = x !== v);
+  $('#footer').style.display = v === 'list' ? 'block' : 'none';
+  if (v === 'styles') renderStyles();
+  if (v === 'settings') renderSettings();
+  if (v === 'sent') renderSent();
+}
+$('#initials').value = load('ci-initials');
+$('#initials').oninput = e => store('ci-initials', e.target.value.toUpperCase());
+
+/* ---------- loading ---------- */
+async function boot(){
+  $('#view-list').innerHTML = '<div class="loading">Loading the list from the attendance tracker…</div>';
+  try {
+    APP = await call('getAppData');
+    Object.keys(state).forEach(k => delete state[k]);
+    APP.people.forEach(p => initState(p, p.group !== 'flake'));
+    renderList();
+    loadSent();
+  } catch(e) {
+    if (e.message === 'Signed out') return;
+    $('#view-list').innerHTML = '<div class="card"><h2>Could not load the list</h2><p class="muted">'+esc(e.message||e)+'</p><button class="btn" onclick="boot()">Try again</button></div>';
+  }
+}
+async function loadSent(){
+  try { SENT = await call('getSent'); updateSentCount(); if (!$('#view-sent').hidden) renderSent(); }
+  catch(e){ if (e.message !== 'Signed out') $('#view-sent').innerHTML = '<div class="card">'+esc(e.message||e)+'</div>'; }
+}
+
+/* ---------- templates ---------- */
+function tplById(id){ return APP.templates.find(t => t.id === id); }
+function tplsFor(aud){ let l = APP.templates.filter(t => t.active && t.for === aud); if(!l.length) l = APP.templates.filter(t => t.active && t.for === 'member'); return l; }
+function fill(text, p){
+  const map = { first: p.first || 'there', names: APP.settings.names, trialName: p.trialName || 'trial',
+    sessionsText: p.sessionsText || '', endPhrase: p.endPhrase || 'is coming up' };
+  return String(text).replace(/\{(\w+)\}/g, (m, k) => map[k] !== undefined ? map[k] : m);
+}
+function compose(p, tid){
+  const t = tplById(tid) || tplsFor(p.audience)[0];
+  if (!t) return {subject:'Just checking in, '+p.first+'! 💙', body:'Hi '+p.first+'!\n\n\n\n'+APP.settings.signoff, style:'Custom', templateId:''};
+  return { subject: fill(t.subject, p), body: fill(t.body, p) + '\n\n' + APP.settings.signoff, style: t.name, templateId: t.id };
+}
+function initState(p, checked){
+  const c = compose(p, p.templateId);
+  state[p.key] = { checked: !!checked, templateId: c.templateId, style: c.style, subject: c.subject, body: c.body, edited:false, open:false };
+}
+function findPerson(key){ return APP.people.find(p => p.key === key); }
+function nextStyle(key){
+  const p = findPerson(key), s = state[key];
+  const list = tplsFor(p.audience);
+  if (list.length < 2) { toast('There is only one style for this list. Add more in Email styles.'); return; }
+  const sent = (p.history||[]).map(h => h.templateId);
+  const i = list.findIndex(t => t.id === s.templateId);
+  let pick = null;   // prefer styles they have not had yet
+  for (let n = 1; n <= list.length; n++) { const t = list[(i + n + list.length) % list.length]; if (t.id !== s.templateId && sent.indexOf(t.id) < 0) { pick = t; break; } }
+  if (!pick) pick = list[(i + 1 + list.length) % list.length];
+  const c = compose(p, pick.id);
+  Object.assign(s, { templateId: c.templateId, style: c.style, subject: c.subject, body: c.body, edited:false });
+  renderPerson(key);
+}
+function guiltWarn(text){
+  const low = String(text).toLowerCase();
+  const hits = GUILT.filter(g => low.indexOf(g) >= 0);
+  let out = '';
+  if (hits.length) out += '<div class="warn">Heads up: "'+esc(hits[0])+'" can make members feel guilty. Kristy prefers gentle check ins.</div>';
+  if (/[–—]| - /.test(text)) out += '<div class="warn">This has a dash in it. Swap it for a comma or full stop so it reads less like AI.</div>';
+  return out;
+}
+
+/* ---------- list view ---------- */
+function cssId(k){ return String(k).replace(/[^a-z0-9]/gi, '_'); }
+function groupLabel(id){ const g = GROUPS.find(x => x.id === id); return g ? g.label : id; }
+function niceDate(iso){ const q = String(iso).split('-').map(Number); if (q.length < 3 || !q[0]) return iso; return new Date(q[0], q[1]-1, q[2]).toLocaleDateString('en-AU', {weekday:'short', day:'numeric', month:'short'}); }
+// keys are passed to click handlers by their position, so emails with odd characters can't break anything
+function kIdx(key){ return APP.people.findIndex(p => p.key === key); }
+function kAt(i){ return APP.people[i].key; }
+
+function renderList(){
+  const people = APP.people;
+  let html = '<div class="card"><div class="row" style="justify-content:space-between">' +
+    '<div style="flex:1;min-width:220px"><h2>Who to check in on</h2><div class="muted small">From the attendance tracker' + (APP.dataDate ? ' (Hapana data ' + esc(niceDate(APP.dataDate)) + ')' : '') +
+    '. People who trained today, were emailed in the last '+esc(APP.settings.skipDays)+' days, are suspended or are training a lot are left out.</div></div>' +
+    '<button class="btn" onclick="boot()">Refresh list</button></div>' +
+    '<div class="row" style="margin-top:10px"><input id="addWho" list="allMembers" placeholder="Add someone else: start typing a member name" style="flex:1;min-width:200px">' +
+    '<button class="btn" onclick="addManual()">Add</button></div>' +
+    '<datalist id="allMembers">' + APP.allMembers.map(m => '<option value="'+esc(m.name+' · '+m.email)+'">').join('') + '</datalist></div>';
+
+  if (!people.length) html += '<div class="card"><h2>All caught up 🎉</h2><p class="muted">Nobody needs a check in email right now.</p></div>';
+  GROUPS.forEach(g => {
+    const list = people.filter(p => p.group === g.id);
+    if (!list.length) return;
+    html += '<div class="group"><h3>'+esc(g.label)+'</h3><span class="muted small">'+list.length+' · '+esc(g.desc)+'</span>' +
+      '<button class="btn link" onclick="tickGroup(\''+g.id+'\',true)">Tick all</button><button class="btn link" onclick="tickGroup(\''+g.id+'\',false)">Untick all</button></div>';
+    list.forEach(p => html += '<div class="person" id="p-'+cssId(p.key)+'"></div>');
+  });
+
+  if (APP.skipped.length) {
+    html += '<details class="skips card"><summary>Left out today ('+APP.skipped.length+')</summary>';
+    APP.skipped.forEach((p, i) => {
+      html += '<div class="skip"><div><b>'+esc(p.name)+'</b> <span class="chip grey">'+esc(groupLabel(p.group))+'</span>' +
+        '<div class="muted small">'+esc(p.skipWhy)+(p.context ? ' · '+esc(p.context) : '')+'</div></div>' +
+        '<button class="btn" onclick="addBack('+i+')">Add anyway</button></div>';
+    });
+    html += '</details>';
+  }
+  $('#view-list').innerHTML = html;
+  people.forEach(p => renderPerson(p.key));
+  updateCount();
+}
+
+function renderPerson(key){
+  const p = findPerson(key), s = state[key], el = document.getElementById('p-'+cssId(key));
+  if (!el) return;
+  const i = kIdx(key);
+  el.className = 'person' + (s.checked ? '' : ' off') + (s.open ? ' open' : '');
+  const hist = (p.history||[]).length
+    ? 'Before: ' + p.history.slice(-3).map(h => esc(h.style) + ' (' + esc(niceDate(h.date)) + ')').join(', ')
+    : 'First check in email';
+  const repeat = (p.history||[]).some(h => h.templateId && h.templateId === s.templateId);
+  el.innerHTML =
+    '<div class="phead"><input type="checkbox" '+(s.checked?'checked':'')+' onchange="tick(kAt('+i+'),this.checked)">' +
+    '<div class="pmain"><div class="pname">'+esc(p.name)+'</div>' +
+    '<div class="pmeta">'+esc(p.email)+(p.context ? ' · '+esc(p.context) : '')+'</div>' +
+    '<span class="chip">Style: '+esc(s.edited ? s.style + ' (edited)' : s.style)+'</span>' +
+    (repeat ? '<span class="chip amber">They have had this style before</span>' : '') +
+    '<span class="chip grey">'+hist+'</span></div>' +
+    '<div class="row" style="flex:none"><button class="btn" title="Swap to a different email style" onclick="nextStyle(kAt('+i+'))">Another style ↻</button>' +
+    '<button class="btn" onclick="toggleOpen(kAt('+i+'))">'+(s.open?'Done':'Edit')+'</button></div></div>' +
+    '<div class="preview"><div class="subject">'+esc(s.subject)+'</div><div class="snippet">'+esc(s.body)+'</div></div>' +
+    '<div class="editor"><label>Subject</label><input value="'+esc(s.subject)+'" oninput="edit(kAt('+i+'),\'subject\',this.value)">' +
+    '<label>Email</label><textarea oninput="edit(kAt('+i+'),\'body\',this.value)">'+esc(s.body)+'</textarea>' +
+    '<div id="w-'+cssId(key)+'">'+guiltWarn(s.subject+' '+s.body)+'</div></div>';
+}
+function tick(key, on){ state[key].checked = on; renderPerson(key); updateCount(); }
+function tickGroup(g, on){ APP.people.filter(p => p.group === g).forEach(p => { state[p.key].checked = on; renderPerson(p.key); }); updateCount(); }
+function toggleOpen(key){ state[key].open = !state[key].open; renderPerson(key); }
+function edit(key, field, val){
+  const s = state[key]; s[field] = val; s.edited = true;
+  const w = document.getElementById('w-'+cssId(key)); if (w) w.innerHTML = guiltWarn(s.subject+' '+s.body);
+}
+function updateCount(){
+  const n = APP ? APP.people.filter(p => state[p.key] && state[p.key].checked).length : 0;
+  $('#selCount').textContent = n + ' ticked';
+  $('#sendBtn').textContent = n ? 'Send ' + n + ' check in' + (n > 1 ? 's' : '') : 'Send check ins';
+  $('#sendBtn').disabled = !n; $('#testBtn').disabled = !n;
+  $('#nList').textContent = APP ? APP.people.length : 0;
+}
+function addBack(i){
+  const p = APP.skipped.splice(i, 1)[0]; if (!p) return;
+  APP.people.push(p); initState(p, true); renderList();
+  toast(p.name + ' added. Check why they were left out before sending.');
+}
+function addManual(){
+  const val = $('#addWho').value.trim(); if (!val) return;
+  const email = (val.match(/[^\s·]+@[^\s·]+/) || [''])[0].toLowerCase();
+  const m = APP.allMembers.find(x => String(x.email).toLowerCase() === email) || APP.allMembers.find(x => x.name.toLowerCase() === val.toLowerCase());
+  if (!m) { toast('Pick a name from the list as you type.'); return; }
+  if (APP.people.some(p => p.key === m.key)) { toast(m.name + ' is already on the list.'); return; }
+  const si = APP.skipped.findIndex(p => p.key === m.key);
+  if (si >= 0) { addBack(si); $('#addWho').value=''; return; }
+  const p = { key:m.key, name:m.name, email:m.email, first:m.name.split(' ')[0], group:'other', audience:'member', context:'Added by hand' };
+  p.history = SENT.filter(x => x.key === m.key).reverse().map(x => ({date:x.sentIso, style:x.style,
+    templateId:(APP.templates.find(t => t.name === x.style.replace(' (edited)','')) || {}).id || ''}));
+  const list = tplsFor('member'); const had = p.history.map(h => h.templateId);
+  p.templateId = (list.find(t => had.indexOf(t.id) < 0) || list[0] || {}).id;
+  APP.people.push(p); initState(p, true); renderList(); $('#addWho').value='';
+}
+
+/* ---------- sending ---------- */
+function ticked(){
+  return APP.people.filter(p => state[p.key].checked).map(p => {
+    const s = state[p.key];
+    return { email:p.email, name:p.name, group:p.group, templateId:s.templateId || '', style: s.edited ? s.style + ' (edited)' : s.style, subject:s.subject, body:s.body };
+  });
+}
+$('#testBtn').onclick = async () => {
+  const items = ticked(); if (!items.length) return;
+  const first = items[0];
+  $('#testBtn').disabled = true;
+  try { const to = await call('sendTest', {item:first}); toast('Test of ' + first.name + "'s email sent to " + to, 5000); }
+  catch(e){ toast('Test failed: ' + (e.message||e), 6000); }
+  $('#testBtn').disabled = false;
+};
+$('#sendBtn').onclick = () => {
+  const items = ticked(); if (!items.length) return;
+  const ini = $('#initials').value.trim();
+  if (!ini) { toast('Add your initials at the top first.'); $('#initials').focus(); return; }
+  const flagged = items.filter(i => GUILT.some(g => (i.subject+' '+i.body).toLowerCase().indexOf(g) >= 0));
+  openModal('<h2>Send ' + items.length + ' check in email' + (items.length>1?'s':'') + '?</h2>' +
+    '<p class="muted">They go out from <b>' + esc(APP.me) + '</b>, one email to each person, and get logged in the attendance tracker as "Emailed" with your initials (' + esc(ini.toUpperCase()) + ').</p>' +
+    (flagged.length ? '<div class="warn">' + flagged.length + ' email(s) use a phrase that might feel guilt inducing. You can still send.</div>' : '') +
+    '<div style="margin:10px 0;max-height:220px;overflow:auto">' + items.map(i => '<div class="small" style="padding:3px 0">• <b>' + esc(i.name) + '</b> <span class="muted">' + esc(i.style) + '</span></div>').join('') + '</div>' +
+    '<div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" id="goSend">Send now</button></div>');
+  $('#goSend').onclick = () => doSend(items, ini);
+};
+async function doSend(items, ini){
+  const box = $('#modalBox');
+  let done = 0; const failed = [], okKeys = [];
+  for (let i = 0; i < items.length; i += 5) {
+    box.innerHTML = '<h2>Sending…</h2><p class="muted">' + done + ' of ' + items.length + ' sent. Keep this page open.</p>';
+    try {
+      const res = await call('sendCheckins', {items: items.slice(i, i+5), initials: ini});
+      res.forEach(r => { if (r.ok) { done++; okKeys.push(r.email); } else failed.push(r); });
+    } catch(e) {
+      items.slice(i, i+5).forEach(it => failed.push({email: it.email, error: e.message||String(e)}));
+    }
+  }
+  APP.people = APP.people.filter(p => okKeys.indexOf(String(p.email).toLowerCase()) < 0);
+  renderList(); loadSent();
+  box.innerHTML = '<h2>' + done + ' sent 💙</h2>' +
+    (failed.length ? '<p>These did not send:</p>' + failed.map(f => '<div class="small">• ' + esc(f.email) + ': ' + esc(f.error) + '</div>').join('')
+                   : '<p class="muted">All done. Replies will show in Sent &amp; replies.</p>') +
+    '<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" onclick="closeModal()">Close</button></div>';
+}
+function openModal(html){ $('#modalBox').innerHTML = html; $('#modal').classList.add('show'); }
+function closeModal(){ $('#modal').classList.remove('show'); }
+$('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
+
+/* ---------- sent & replies ---------- */
+function updateSentCount(){ $('#nSent').textContent = SENT.filter(s => s.status === 'Replied').length + ' to reply'; }
+function daysAgo(iso){ const q = String(iso).split('-').map(Number); if (q.length<3) return 999; return Math.floor((Date.now() - new Date(q[0],q[1]-1,q[2]).getTime())/864e5); }
+function firstOf(n){ return String(n||'').split(' ')[0]; }
+function pill(id, label){ return '<button class="tab'+(sentFilter===id?' on':'')+'" onclick="sentFilter=\''+id+'\';renderSent()">'+label+'</button>'; }
+function renderSent(){
+  const last30 = SENT.filter(s => daysAgo(s.sentIso) <= 30);
+  const replied = last30.filter(s => s.status === 'Replied' || s.status === 'Answered').length;
+  const needs = SENT.filter(s => s.status === 'Replied');
+  const rate = last30.length ? Math.round(replied / last30.length * 100) : 0;
+  const list = sentFilter === 'needs' ? needs : sentFilter === 'waiting' ? SENT.filter(s => s.status === 'Sent')
+             : sentFilter === 'replied' ? SENT.filter(s => s.status !== 'Sent') : SENT;
+  let html = '<div class="stats"><div class="stat"><b>'+last30.length+'</b><span class="muted small">Sent in 30 days</span></div>' +
+    '<div class="stat"><b>'+replied+'</b><span class="muted small">Replied</span></div>' +
+    '<div class="stat"><b>'+rate+'%</b><span class="muted small">Reply rate</span></div>' +
+    '<div class="stat"><b>'+needs.length+'</b><span class="muted small">Waiting on our reply</span></div></div>' +
+    '<div class="card"><div class="row">' +
+    pill('needs','Needs reply') + pill('replied','All replies') + pill('waiting','No reply yet') + pill('all','Everything') +
+    '<button class="btn" style="margin-left:auto" onclick="checkNow(this)">Check for replies now</button></div>' +
+    '<p class="muted small" style="margin:8px 0 0">Replies are checked every 30 minutes'+(APP && !APP.autoReplies ? ' (turned off in Settings)' : '')+
+    '. Reply from here so it goes out from '+esc(APP ? APP.me : 'cranbourne@')+' in the same email thread.</p></div>';
+  if (!list.length) html += '<div class="card muted">'+(sentFilter==='needs' ? 'Nothing waiting for a reply. 🎉' : 'Nothing here yet.')+'</div>';
+  list.forEach(s => {
+    const chip = s.status === 'Replied' ? '<span class="chip red">Replied, needs answer</span>'
+               : s.status === 'Answered' ? '<span class="chip green">Answered</span>' : '<span class="chip grey">No reply yet</span>';
+    html += '<div class="card sent" id="s-'+s.row+'"><div class="row" style="justify-content:space-between;align-items:flex-start"><div>' +
+      '<div class="pname">'+esc(s.name)+'</div><div class="pmeta">'+esc(s.email)+' · sent '+esc(s.sentAt)+' by '+esc(s.by)+'</div>' +
+      chip+'<span class="chip">'+esc(s.style)+'</span><span class="chip grey">'+esc(groupLabel(s.group))+'</span></div>' +
+      '<div class="row"><button class="btn link" onclick="document.getElementById(\'s-'+s.row+'\').classList.toggle(\'open\')">Show email</button>' +
+      '<a class="btn link" target="_blank" rel="noopener" href="https://mail.google.com/mail/#all/'+esc(s.threadId)+'">Open in Gmail</a></div></div>' +
+      '<div class="sentbody"><b>'+esc(s.subject)+'</b>\n\n'+esc(s.body)+'</div>';
+    if (s.reply) html += '<div class="reply"><span class="muted small">Their reply · '+esc(s.repliedAt)+'</span>\n'+esc(s.reply)+'</div>';
+    if (s.status === 'Replied') {
+      html += '<textarea id="r-'+s.row+'" style="min-height:130px">Hi '+esc(firstOf(s.name))+',\n\n\n\n'+esc(APP ? APP.settings.signoff : '')+'</textarea>' +
+        '<div class="row" style="margin-top:8px"><button class="btn primary" onclick="reply('+s.row+',this)">Send reply</button>' +
+        '<button class="btn" onclick="answered('+s.row+',this)">Already handled</button></div>';
+    }
+    if (s.answeredAt) html += '<div class="muted small" style="margin-top:6px">Answered '+esc(s.answeredAt)+'</div>';
+    html += '</div>';
+  });
+  $('#view-sent').innerHTML = html;
+}
+async function checkNow(btn){
+  btn.disabled = true; btn.textContent = 'Checking…';
+  try { SENT = await call('checkRepliesNow'); updateSentCount(); renderSent(); toast('Replies updated'); }
+  catch(e){ toast(e.message||String(e)); btn.disabled = false; btn.textContent = 'Check for replies now'; }
+}
+async function reply(row, btn){
+  const text = document.getElementById('r-'+row).value;
+  btn.disabled = true; btn.textContent = 'Sending…';
+  try { SENT = await call('sendReply', {row, text}); updateSentCount(); renderSent(); toast('Reply sent'); }
+  catch(e){ toast('Could not send: ' + (e.message||e), 6000); btn.disabled = false; btn.textContent = 'Send reply'; }
+}
+async function answered(row, btn){
+  btn.disabled = true;
+  try { SENT = await call('markAnswered', {row}); updateSentCount(); renderSent(); } catch(e){ toast(e.message||String(e)); btn.disabled = false; }
+}
+
+/* ---------- email styles ---------- */
+function renderStyles(){
+  if (!APP) return;
+  const used = {}; SENT.forEach(s => { const n = s.style.replace(' (edited)',''); used[n] = (used[n]||0) + 1; });
+  const sample = { first:'Bradley', sessionsText:'4 sessions', endPhrase:'runs until Fri 11 Dec', trialName:'2 week trial' };
+  let html = '<div class="card"><h2>Email styles</h2><p class="muted small" style="margin:4px 0 0">Each member gets a style they have not had before, so check ins never feel copy and paste. ' +
+    'You can use <b>{first}</b>, <b>{names}</b> ("'+esc(APP.settings.names)+'") and for trials <b>{trialName}</b>, <b>{sessionsText}</b>, <b>{endPhrase}</b>. The sign off from Settings is added at the bottom.</p></div>';
+  AUDIENCES.forEach(a => {
+    const list = APP.templates.filter(t => t.for === a.id);
+    html += '<div class="card"><div class="row" style="justify-content:space-between"><h2>'+esc(a.label)+' <span class="muted small">('+list.filter(t=>t.active).length+' in use)</span></h2>' +
+      '<button class="btn" onclick="editTpl(null,\''+a.id+'\')">+ Add a style</button></div>';
+    list.forEach(t => {
+      const ti = APP.templates.indexOf(t);
+      html += '<div class="tpl"><div class="row" style="justify-content:space-between"><div><b>'+esc(t.name)+'</b> ' +
+        (t.active ? '<span class="chip green">In use</span>' : '<span class="chip grey">Turned off</span>') +
+        '<span class="chip grey">Sent '+(used[t.name]||0)+' times</span></div>' +
+        '<div class="row"><button class="btn" onclick="editTpl('+ti+')">Edit</button>' +
+        '<button class="btn" onclick="toggleTpl('+ti+')">'+(t.active?'Turn off':'Turn on')+'</button></div></div>' +
+        '<div class="tplbody"><b>'+esc(fill(t.subject, sample))+'</b>\n\n'+esc(fill(t.body, sample))+'</div>' + guiltWarn(t.subject+' '+t.body) + '</div>';
+    });
+    html += '</div>';
+  });
+  $('#view-styles').innerHTML = html;
+}
+function editTpl(ti, aud){
+  const t = ti !== null ? APP.templates[ti] : { id:'', for:aud, name:'', subject:'', body:'Hi {first},\n\n', active:true };
+  openModal('<h2>'+(t.id?'Edit style':'New style')+'</h2>' +
+    '<label class="small muted">Style name (only you see this)</label><input id="tName" value="'+esc(t.name)+'">' +
+    '<label class="small muted" style="display:block;margin-top:8px">For</label><select id="tFor">'+AUDIENCES.map(a => '<option value="'+a.id+'"'+(a.id===t.for?' selected':'')+'>'+a.label+'</option>').join('')+'</select>' +
+    '<label class="small muted" style="display:block;margin-top:8px">Subject</label><input id="tSubj" value="'+esc(t.subject)+'">' +
+    '<label class="small muted" style="display:block;margin-top:8px">Email (the sign off is added automatically)</label><textarea id="tBody">'+esc(t.body)+'</textarea>' +
+    '<div id="tWarn"></div>' +
+    '<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" id="tSave">Save style</button></div>');
+  const w = () => $('#tWarn').innerHTML = guiltWarn($('#tSubj').value + ' ' + $('#tBody').value);
+  $('#tBody').oninput = w; $('#tSubj').oninput = w; w();
+  $('#tSave').onclick = async () => {
+    const nt = { id:t.id, for:$('#tFor').value, name:$('#tName').value.trim(), subject:$('#tSubj').value.trim(), body:$('#tBody').value.trim(), active:t.active };
+    $('#tSave').disabled = true;
+    try { APP.templates = await call('saveTemplate', {template:nt}); closeModal(); renderStyles(); toast('Style saved'); }
+    catch(e){ toast(e.message||String(e), 5000); $('#tSave').disabled = false; }
+  };
+}
+async function toggleTpl(ti){
+  const t = APP.templates[ti];
+  if (t.active && APP.templates.filter(x => x.active && x.for === t.for).length < 2) { toast('Keep at least one style turned on for each list.'); return; }
+  try { APP.templates = await call('saveTemplate', {template: Object.assign({}, t, { active: !t.active })}); renderStyles(); }
+  catch(e){ toast(e.message||String(e)); }
+}
+
+/* ---------- settings ---------- */
+function renderSettings(){
+  if (!APP) return;
+  const s = APP.settings;
+  $('#view-settings').innerHTML = '<div class="card"><h2>Who the emails are from</h2>' +
+    '<div class="grid2"><div><label class="small muted">Names used inside emails ({names})</label><input id="sNames" value="'+esc(s.names)+'"></div>' +
+    '<div><label class="small muted">Sender name people see in their inbox</label><input id="sSender" value="'+esc(s.senderName)+'"></div></div>' +
+    '<label class="small muted" style="display:block;margin-top:8px">Sign off (added under every email)</label><textarea id="sSign" style="min-height:70px">'+esc(s.signoff)+'</textarea>' +
+    '<p class="muted small">Emails send from <b>'+esc(APP.me)+'</b> with no Gmail signature.</p></div>' +
+    '<div class="card"><h2>Who gets left out</h2><div class="grid2">' +
+    '<div><label class="small muted">Do not email again for this many days</label><input id="sSkip" type="number" min="1" value="'+esc(s.skipDays)+'"></div>' +
+    '<div><label class="small muted">Leave out members who trained this many times or more in the last 7 days</label><input id="sBusy" type="number" min="1" value="'+esc(s.busyVisits)+'"></div></div>' +
+    '<p class="muted small">Anyone who trained today, is suspended or is on the do not email list is always left out.</p></div>' +
+    '<div class="card"><h2>Tests, logging and replies</h2><div class="grid2">' +
+    '<div><label class="small muted">Send test emails to (blank = '+esc(APP.me)+')</label><input id="sTest" value="'+esc(s.testEmail)+'"></div>' +
+    '<div><label class="small muted">Email me when a member replies (optional, commas between)</label><input id="sNotify" value="'+esc(s.notifyEmail)+'" placeholder="sarah@supersidekick.co"></div></div>' +
+    '<label class="row small" style="margin-top:10px"><input type="checkbox" id="sLog" style="width:auto" '+(s.logToTracker==='yes'?'checked':'')+'> Log emails and replies in the attendance tracker (Emailed / Member replied)</label>' +
+    '<label class="row small" style="margin-top:6px"><input type="checkbox" id="sAuto" style="width:auto" '+(APP.autoReplies?'checked':'')+'> Check for replies automatically every 30 minutes</label>' +
+    '<div class="row" style="margin-top:12px"><button class="btn primary" id="sSave">Save settings</button>' +
+    '<a class="btn link" target="_blank" rel="noopener" href="'+esc(APP.dataSheetUrl)+'">Open the app\'s data sheet</a>' +
+    '<a class="btn link" target="_blank" rel="noopener" href="'+esc(APP.trackerUrl)+'">Open the attendance tracker sheet</a>' +
+    '<button class="btn link" onclick="store(\'ci-pw\',\'\');location.reload()">Sign out</button></div></div>' +
+    '<div class="card"><h2>Do not email list</h2><p class="muted small">People here never get a check in email, for example medical leave or someone who asked not to be contacted.</p>' +
+    '<div class="row"><input id="dEmail" placeholder="Member email" style="flex:2;min-width:180px"><input id="dReason" placeholder="Reason, e.g. Medical" style="flex:1;min-width:140px"><button class="btn danger" onclick="addDne()">Add</button></div>' +
+    '<div id="dneList" style="margin-top:8px">'+dneHtml()+'</div></div>';
+  $('#sSave').onclick = saveSettingsNow;
+}
+function dneHtml(){
+  if (!APP.doNotEmail.length) return '<p class="muted small">Nobody on the list.</p>';
+  return APP.doNotEmail.map((d, i) => '<div class="skip"><div><b>'+esc(d.email)+'</b><div class="muted small">'+esc(d.reason)+'</div></div><button class="btn" onclick="removeDne('+i+')">Remove</button></div>').join('');
+}
+async function saveSettingsNow(){
+  const b = $('#sSave'); b.disabled = true; b.textContent = 'Saving…';
+  const s = { names:$('#sNames').value.trim(), senderName:$('#sSender').value.trim(), signoff:$('#sSign').value.trim(),
+    skipDays:$('#sSkip').value, busyVisits:$('#sBusy').value, testEmail:$('#sTest').value.trim(), notifyEmail:$('#sNotify').value.trim(),
+    logToTracker: $('#sLog').checked ? 'yes' : 'no' };
+  try {
+    APP.settings = await call('saveSettings', {settings:s});
+    const want = $('#sAuto').checked;
+    if (want !== APP.autoReplies) APP.autoReplies = await call('setAutoReplies', {on:want});
+    toast('Saved. Press Refresh list to use the new settings.');
+  } catch(e){ toast(e.message||String(e), 5000); }
+  b.disabled = false; b.textContent = 'Save settings';
+}
+async function addDne(){
+  try { APP.doNotEmail = await call('addDoNotEmail', {email:$('#dEmail').value, reason:$('#dReason').value}); $('#dneList').innerHTML = dneHtml(); $('#dEmail').value=''; $('#dReason').value=''; toast('Added'); }
+  catch(e){ toast(e.message||String(e)); }
+}
+async function removeDne(i){
+  try { APP.doNotEmail = await call('removeDoNotEmail', {email: APP.doNotEmail[i].email}); $('#dneList').innerHTML = dneHtml(); } catch(e){ toast(e.message||String(e)); }
+}
+
+updateCount();
+if (PW) boot(); else showLogin(false);
+</script>
+</body>
+</html>
