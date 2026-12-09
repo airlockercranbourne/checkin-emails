@@ -321,7 +321,8 @@ function renderPerson(key){
 }
 function gmailLink(id){ return 'https://mail.google.com/mail/?authuser=' + encodeURIComponent(APP ? APP.me : '') + '#all/' + encodeURIComponent(id); }
 function histHtml(log, open){
-  if (!log || !log.length) return '<div class="muted small">No emails sent or notes logged in the last 6 months.</div>';
+  if (!open) log = (log || []).filter(h => h.kind !== 'club');   // CLUB ALT campaign emails only show in the full History pop-up
+  if (!log || !log.length) return '<div class="muted small">No check in emails or notes in the last 6 months.</div>';
   return '<details class="hist"'+(open?' open':'')+'><summary>Contact history ('+log.length+') · latest '+esc(niceDate(log[0].date))+': '+esc(log[0].what)+'</summary>' +
     log.map(h => '<div class="hrow"><span class="hdate">'+esc(niceDate(h.date))+'</span><b>'+esc(h.what)+'</b>'+(h.by ? ' ('+esc(h.by)+')' : '') +
       (h.text ? ' · '+esc(h.text) : '') + (h.replied ? ' <span class="chip green">they replied</span>' : '') +
