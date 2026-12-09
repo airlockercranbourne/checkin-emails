@@ -76,6 +76,12 @@
   .tpl{border-top:1px solid var(--line);padding:12px 0}
   .tplbody{white-space:pre-wrap;color:#333;background:#fafbfd;border-radius:8px;padding:10px;margin-top:6px}
   .loading{padding:40px;text-align:center;color:var(--muted)}
+  .histwrap{padding:0 14px 12px 44px}
+  .hist summary{cursor:pointer;font-size:12px;color:var(--blue)}
+  .hrow{font-size:12px;padding:5px 0;border-top:1px solid var(--line);word-break:break-word}
+  .hrow:first-of-type{margin-top:6px}
+  .hdate{color:var(--muted);display:inline-block;min-width:84px}
+  @media (max-width:640px){.histwrap{padding-left:14px}}
 </style>
 </head>
 <body>
@@ -261,7 +267,7 @@ function renderList(){
     '. People who trained today, were emailed in the last '+esc(APP.settings.skipDays)+' days, are suspended or are training a lot are left out.</div></div>' +
     '<button class="btn" onclick="boot()">Refresh list</button></div>' +
     '<div class="row" style="margin-top:10px"><input id="addWho" list="allMembers" placeholder="Add someone else: start typing a member name" style="flex:1;min-width:200px">' +
-    '<button class="btn" onclick="addManual()">Add</button></div>' +
+    '<button class="btn" onclick="addManual()">Add</button><button class="btn" onclick="historyLookup()">See history</button></div>' +
     '<datalist id="allMembers">' + APP.allMembers.map(m => '<option value="'+esc(m.name+' · '+m.email)+'">').join('') + '</datalist></div>';
 
   if (!people.length) html += '<div class="card"><h2>All caught up 🎉</h2><p class="muted">Nobody needs a check in email right now.</p></div>';
@@ -278,7 +284,8 @@ function renderList(){
     APP.skipped.forEach((p, i) => {
       html += '<div class="skip"><div><b>'+esc(p.name)+'</b> <span class="chip grey">'+esc(groupLabel(p.group))+'</span>' +
         '<div class="muted small">'+esc(p.skipWhy)+(p.context ? ' · '+esc(p.context) : '')+'</div></div>' +
-        '<button class="btn" onclick="addBack('+i+')">Add anyway</button></div>';
+        '<div class="row" style="flex:none"><button class="btn" onclick="showHistory(APP.skipped['+i+'].email, APP.skipped['+i+'].name)">History</button>' +
+        '<button class="btn" onclick="addBack('+i+')">Add anyway</button></div></div>';
     });
     html += '</details>';
   }
@@ -292,9 +299,10 @@ function renderPerson(key){
   if (!el) return;
   const i = kIdx(key);
   el.className = 'person' + (s.checked ? '' : ' off') + (s.open ? ' open' : '');
-  const hist = (p.history||[]).length
-    ? 'Before: ' + p.history.slice(-3).map(h => esc(h.style) + ' (' + esc(niceDate(h.date)) + ')').join(', ')
-    : 'First check in email';
+  const log = p.contactLog || [];
+  const lastMail = log.find(h => h.kind === 'checkin' || h.what === 'Emailed');
+  const hist = lastMail ? '<span class="chip amber">Emailed before · last ' + esc(niceDate(lastMail.date)) + '</span>'
+                        : '<span class="chip green">No check in emails yet</span>';
   const repeat = (p.history||[]).some(h => h.templateId && h.templateId === s.templateId);
   el.innerHTML =
     '<div class="phead"><input type="checkbox" '+(s.checked?'checked':'')+' onchange="tick(kAt('+i+'),this.checked)">' +
@@ -302,13 +310,36 @@ function renderPerson(key){
     '<div class="pmeta">'+esc(p.email)+(p.context ? ' · '+esc(p.context) : '')+'</div>' +
     '<span class="chip">Style: '+esc(s.edited ? s.style + ' (edited)' : s.style)+'</span>' +
     (repeat ? '<span class="chip amber">They have had this style before</span>' : '') +
-    '<span class="chip grey">'+hist+'</span></div>' +
+    hist+'</div>' +
     '<div class="row" style="flex:none"><button class="btn" title="Swap to a different email style" onclick="nextStyle(kAt('+i+'))">Another style ↻</button>' +
     '<button class="btn" onclick="toggleOpen(kAt('+i+'))">'+(s.open?'Done':'Edit')+'</button></div></div>' +
+    '<div class="histwrap">'+histHtml(log, false)+'</div>' +
     '<div class="preview"><div class="subject">'+esc(s.subject)+'</div><div class="snippet">'+esc(s.body)+'</div></div>' +
     '<div class="editor"><label>Subject</label><input value="'+esc(s.subject)+'" oninput="edit(kAt('+i+'),\'subject\',this.value)">' +
     '<label>Email</label><textarea oninput="edit(kAt('+i+'),\'body\',this.value)">'+esc(s.body)+'</textarea>' +
     '<div id="w-'+cssId(key)+'">'+guiltWarn(s.subject+' '+s.body)+'</div></div>';
+}
+function gmailLink(id){ return 'https://mail.google.com/mail/?authuser=' + encodeURIComponent(APP ? APP.me : '') + '#all/' + encodeURIComponent(id); }
+function histHtml(log, open){
+  if (!log || !log.length) return '<div class="muted small">No emails sent or notes logged in the last 6 months.</div>';
+  return '<details class="hist"'+(open?' open':'')+'><summary>Contact history ('+log.length+') · latest '+esc(niceDate(log[0].date))+': '+esc(log[0].what)+'</summary>' +
+    log.map(h => '<div class="hrow"><span class="hdate">'+esc(niceDate(h.date))+'</span><b>'+esc(h.what)+'</b>'+(h.by ? ' ('+esc(h.by)+')' : '') +
+      (h.text ? ' · '+esc(h.text) : '') + (h.replied ? ' <span class="chip green">they replied</span>' : '') +
+      (h.threadId ? ' <a target="_blank" rel="noopener" href="'+esc(gmailLink(h.threadId))+'">open email</a>' : '') + '</div>').join('') + '</details>';
+}
+async function showHistory(email, name){
+  openModal('<h2>'+esc(name)+'</h2><p class="muted small">'+esc(email)+'</p><div class="loading">Checking Gmail and the tracker…</div>');
+  try {
+    const log = await call('getHistory', {email});
+    $('#modalBox').innerHTML = '<h2>'+esc(name)+'</h2><p class="muted small">'+esc(email)+' · emails sent from '+esc(APP.me)+' and tracker notes, last 6 months</p>' +
+      histHtml(log, true) + '<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" onclick="closeModal()">Close</button></div>';
+  } catch(e){ $('#modalBox').innerHTML = '<p>'+esc(e.message||String(e))+'</p><button class="btn" onclick="closeModal()">Close</button>'; }
+}
+function historyLookup(){
+  const val = $('#addWho').value.trim(); if (!val) { toast('Start typing a member name first.'); return; }
+  const email = (val.match(/[^\s·]+@[^\s·]+/) || [''])[0].toLowerCase();
+  const m = APP.allMembers.find(x => String(x.email).toLowerCase() === email) || APP.allMembers.find(x => x.name.toLowerCase() === val.toLowerCase());
+  if (m) showHistory(m.email, m.name); else if (email) showHistory(email, email); else toast('Pick a name from the list as you type.');
 }
 function tick(key, on){ state[key].checked = on; renderPerson(key); updateCount(); }
 function tickGroup(g, on){ APP.people.filter(p => p.group === g).forEach(p => { state[p.key].checked = on; renderPerson(p.key); }); updateCount(); }
@@ -343,6 +374,7 @@ function addManual(){
   const list = tplsFor('member'); const had = p.history.map(h => h.templateId);
   p.templateId = (list.find(t => had.indexOf(t.id) < 0) || list[0] || {}).id;
   APP.people.push(p); initState(p, true); renderList(); $('#addWho').value='';
+  call('getHistory', {email: p.email}).then(log => { p.contactLog = log; if (state[p.key]) renderPerson(p.key); }).catch(() => {});
 }
 
 /* ---------- sending ---------- */
@@ -424,7 +456,7 @@ function renderSent(){
       '<div class="pname">'+esc(s.name)+'</div><div class="pmeta">'+esc(s.email)+' · sent '+esc(s.sentAt)+' by '+esc(s.by)+'</div>' +
       chip+'<span class="chip">'+esc(s.style)+'</span><span class="chip grey">'+esc(groupLabel(s.group))+'</span></div>' +
       '<div class="row"><button class="btn link" onclick="document.getElementById(\'s-'+s.row+'\').classList.toggle(\'open\')">Show email</button>' +
-      '<a class="btn link" target="_blank" rel="noopener" href="https://mail.google.com/mail/#all/'+esc(s.threadId)+'">Open in Gmail</a></div></div>' +
+      '<a class="btn link" target="_blank" rel="noopener" href="'+esc(gmailLink(s.threadId))+'">Open in Gmail</a></div></div>' +
       '<div class="sentbody"><b>'+esc(s.subject)+'</b>\n\n'+esc(s.body)+'</div>';
     if (s.reply) html += '<div class="reply"><span class="muted small">Their reply · '+esc(s.repliedAt)+'</span>\n'+esc(s.reply)+'</div>';
     if (s.status === 'Replied') {
