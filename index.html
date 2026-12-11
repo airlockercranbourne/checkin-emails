@@ -217,7 +217,8 @@ function tplById(id){ return APP.templates.find(t => t.id === id); }
 function tplsFor(aud){ let l = APP.templates.filter(t => t.active && t.for === aud); if(!l.length) l = APP.templates.filter(t => t.active && t.for === 'member'); return l; }
 function fill(text, p){
   const map = { first: p.first || 'there', names: APP.settings.names, trialName: p.trialName || 'trial',
-    sessionsText: p.sessionsText || '', endPhrase: p.endPhrase || 'is coming up' };
+    sessionsText: p.sessionsText || '', endPhrase: p.endPhrase || 'is coming up',
+    lifetimeText: p.lifetimeText || 'lots of sessions', memberFor: p.memberFor || 'a while', joinedMonth: p.joinedMonth || '' };
   return String(text).replace(/\{(\w+)\}/g, (m, k) => map[k] !== undefined ? map[k] : m);
 }
 function compose(p, tid){
@@ -229,10 +230,17 @@ function initState(p, checked){
   const c = compose(p, p.templateId);
   state[p.key] = { checked: !!checked, templateId: c.templateId, style: c.style, subject: c.subject, body: c.body, edited:false, open:false };
 }
+// Styles that mention sessions or time with us only go to members where it's worth celebrating (same rule as the backend)
+function canUse(t, p){
+  const text = t.subject + ' ' + t.body;
+  if (/\{lifetime(Text)?\}/.test(text) && !((p.lifetime || 0) >= 25)) return false;
+  if (/\{memberFor\}|\{joinedMonth\}/.test(text) && !(p.joined && daysAgo(p.joined) >= 180)) return false;
+  return true;
+}
 function findPerson(key){ return APP.people.find(p => p.key === key); }
 function nextStyle(key){
   const p = findPerson(key), s = state[key];
-  const list = tplsFor(p.audience);
+  const list = tplsFor(p.audience).filter(t => canUse(t, p));
   if (list.length < 2) { toast('There is only one style for this list. Add more in Email styles.'); return; }
   const sent = (p.history||[]).map(h => h.templateId);
   const i = list.findIndex(t => t.id === s.templateId);
@@ -490,9 +498,9 @@ async function answered(row, btn){
 function renderStyles(){
   if (!APP) return;
   const used = {}; SENT.forEach(s => { const n = s.style.replace(' (edited)',''); used[n] = (used[n]||0) + 1; });
-  const sample = { first:'Bradley', sessionsText:'4 sessions', endPhrase:'runs until Fri 11 Dec', trialName:'2 week trial' };
+  const sample = { first:'Bradley', sessionsText:'4 sessions', endPhrase:'runs until Fri 11 Dec', trialName:'2 week trial', lifetimeText:'150 sessions', memberFor:'over 2 years', joinedMonth:'March 2024' };
   let html = '<div class="card"><h2>Email styles</h2><p class="muted small" style="margin:4px 0 0">Each member gets a style they have not had before, so check ins never feel copy and paste. ' +
-    'You can use <b>{first}</b>, <b>{names}</b> ("'+esc(APP.settings.names)+'") and for trials <b>{trialName}</b>, <b>{sessionsText}</b>, <b>{endPhrase}</b>. The sign off from Settings is added at the bottom.</p></div>';
+    'You can use <b>{first}</b>, <b>{names}</b> ("'+esc(APP.settings.names)+'") and for trials <b>{trialName}</b>, <b>{sessionsText}</b>, <b>{endPhrase}</b>. For members you can also use <b>{lifetimeText}</b> (like 150 sessions) and <b>{memberFor}</b> (like over 2 years). Styles that use these only go to members with 25+ sessions or 6+ months with us. The sign off from Settings is added at the bottom.</p></div>';
   AUDIENCES.forEach(a => {
     const list = APP.templates.filter(t => t.for === a.id);
     html += '<div class="card"><div class="row" style="justify-content:space-between"><h2>'+esc(a.label)+' <span class="muted small">('+list.filter(t=>t.active).length+' in use)</span></h2>' +
